@@ -1,8 +1,6 @@
 import java.io.*;
-import java.nio.file.*;
 
 public class Main {
-
     // Метод для копирования содержимого текстового файла
     public static void copyTextFile(String srcPath, String dstPath) throws IOException {
         try (BufferedReader reader = new BufferedReader(new FileReader(srcPath));
@@ -15,7 +13,7 @@ public class Main {
         }
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         // Исходные и целевые файлы для копирования
         String src1 = "file1.txt";
         String dst1 = "copy_file1.txt";
@@ -24,28 +22,33 @@ public class Main {
 
         // Последовательное копирование
         long startSeq = System.nanoTime();
-        copyTextFile(src1, dst1);
-        copyTextFile(src2, dst2);
+        try {
+            copyTextFile(src1, dst1);
+            copyTextFile(src2, dst2);
+        } catch (IOException e) {
+            e.printStackTrace();
+            return;
+        }
         long endSeq = System.nanoTime();
 
         // Расчёт и вывод времени выполнения
         double timeSeq = (endSeq - startSeq) / 1_000_000_000.0;
         System.out.printf("Последовательное копирование: %.3f сек.%n", timeSeq);
-        
+
         // Параллельное копирование
         Thread t1 = new Thread(() -> {
             try {
-                copyTextFile(src1, "parallel_" + dst1);
-            } catch (IOException e) {
-                e.printStackTrace();
+                copyTextFile(src1, "par_" + dst1);
+            } catch (IOException ex) {
+                ex.printStackTrace();
             }
         });
 
         Thread t2 = new Thread(() -> {
             try {
-                copyTextFile(src2, "parallel_" + dst2);
-            } catch (IOException e) {
-                e.printStackTrace();
+                copyTextFile(src2, "par_" + dst2);
+            } catch (IOException ex) {
+                ex.printStackTrace();
             }
         });
 
@@ -53,8 +56,14 @@ public class Main {
         long startPar = System.nanoTime();
         t1.start();
         t2.start();
-        t1.join(); // Ожидание завершения первого потока
-        t2.join(); // Ожидание завершения второго потока
+        
+        try {
+            t1.join(); // Ожидание завершения первого потока
+            t2.join(); // Ожидание завершения второго потока
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        
         long endPar = System.nanoTime();
 
         double timePar = (endPar - startPar) / 1_000_000_000.0;
